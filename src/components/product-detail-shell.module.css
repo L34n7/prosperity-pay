@@ -444,3 +444,31 @@
     border-radius: 11px;
   }
 }
+
+
+/* The product details, tabs and partner panels must not enlarge the mobile viewport. */
+.detailPage {
+  width: 100%;
+  max-width: 100%;
+}
+
+.detailPage > :global(.detail-tabs),
+.detailPage > :global(.panel.operational-panel) {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.detailPage > :global(.detail-tabs) {
+  overscroll-behavior-x: contain;
+}
+
+@media (max-width: 520px) {
+  .detailPage > :global(.panel.operational-panel) {
+    padding: 13px;
+  }
+
+  .detailPage > :global(.detail-tabs) {
+    scroll-padding-inline: 12px;
+  }
+}

@@ -248,3 +248,167 @@
     width: 100%;
   }
 }
+
+
+/* Keep partner management inside the product panel even with long URLs or IDs. */
+.shell {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.shell > section,
+.hero,
+.heroTitle > div,
+.heroActions,
+.heroButtonGroup,
+.card,
+.cardHeader,
+.cardHeader > div,
+.cardHeader > div > div,
+.linkBox,
+.list,
+.partnerItem,
+.partnerItem > .row,
+.partnerLinksPanel,
+.partnerLinksHeader,
+.partnerLinksHeader > div,
+.partnerLinksHeader > div > div,
+.partnerLinksList {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.heroTitle {
+  max-width: 100%;
+}
+
+.row,
+.partnerItem > .row,
+.partnerLinkRow {
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .hero,
+  .heroActions {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 620px) {
+  .hero {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    padding: 14px;
+  }
+
+  .heroTitle {
+    width: 100%;
+    align-items: flex-start;
+  }
+
+  .hero p {
+    display: block;
+  }
+
+  .heroActions {
+    width: 100%;
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .heroButtonGroup {
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .heroActions .primary,
+  .heroActions .secondary {
+    min-height: 42px;
+  }
+
+  .statusBox {
+    align-self: flex-start;
+    max-width: 100%;
+  }
+
+  .statusBox > span {
+    display: grid;
+  }
+
+  .card {
+    padding: 13px;
+  }
+
+  .cardHeader > div {
+    align-items: flex-start;
+  }
+
+  .linkBox {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .linkBox > svg {
+    display: none;
+  }
+
+  .linkBox code {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    flex: none;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    line-height: 1.45;
+  }
+
+  .linkBox .secondary {
+    min-height: 42px;
+  }
+
+  .row,
+  .partnerItem > .row,
+  .partnerLinkRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rowActions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-content: stretch;
+  }
+
+  .rowActions .secondary,
+  .rowActions .danger {
+    width: 100%;
+    min-height: 42px;
+  }
+
+  .identity strong,
+  .identity small,
+  .partnerLinkOffer strong {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .partnerLinksPanel {
+    padding: 12px;
+  }
+
+  .partnerLinkUrl {
+    overflow-wrap: anywhere;
+    white-space: normal;
+    line-height: 1.45;
+  }
+
+  .sectionTitle {
+    flex-wrap: wrap;
+  }
+}
