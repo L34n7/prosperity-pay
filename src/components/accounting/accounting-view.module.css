@@ -337,3 +337,31 @@
 .allocationCard>p b{color:#f3c6a2}
 @media(max-width:620px){.allocationPanel{margin-top:14px}
   .allocationHeader h3{font-size:.96rem}.allocationCard{padding:13px}}
+
+/* Seleção visual temporária das linhas da Planilha mensal; não altera dados. */
+.highlightHelp{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;
+  padding:10px 13px;border:1px solid #3d6057;border-radius:10px;background:#11251e;color:#c7e1d2}
+.highlightHelp>span{display:inline-flex;align-items:center;gap:8px;font-size:.75rem;line-height:1.5}
+.highlightHelp>span svg{flex-shrink:0;color:#73b7ff}
+.highlightTools{display:inline-flex;align-items:center;gap:11px;flex-wrap:wrap}
+.highlightTools strong{font-size:.76rem;font-weight:780;color:#a9d2ff}
+.highlightTools button{padding:6px 10px;min-height:30px;border:1px solid #416e99;
+  border-radius:8px;background:#15334c;color:#cae5ff;font:inherit;font-size:.72rem;
+  font-weight:750;cursor:pointer}
+.highlightTools button:hover{background:#1c476a;border-color:#69a9ec}
+.sheetTableWrap .table tbody tr{cursor:pointer}
+.sheetTableWrap .table tbody tr.highlightedAccountRow td,
+.sheetTableWrap .table tbody tr.highlightedAccountRow:nth-child(even) td,
+.sheetTableWrap .table tbody tr.highlightedAccountRow:hover td{
+  background:#163b65!important;border-top-color:#417eb4;color:#e0eeff}
+.sheetTableWrap .table tbody tr.highlightedAccountRow td:first-child{
+  box-shadow:inset 4px 0 0 #6ab6ff}
+.sheetTableWrap .table tbody tr.highlightedAccountRow td strong{color:#f4f8ff}
+.sheetTableWrap .table tbody tr.highlightedAccountRow td small{color:#bed9f6}
+.sheetTableWrap .table tbody tr:focus-visible{outline:none}
+.sheetTableWrap .table tbody tr:focus-visible td{
+  box-shadow:inset 0 2px 0 #79bdff,inset 0 -2px 0 #79bdff}
+.sheetTableWrap .table tbody tr:focus-visible td:first-child{
+  box-shadow:inset 4px 0 0 #79bdff,inset 0 2px 0 #79bdff,inset 0 -2px 0 #79bdff}
+@media(max-width:640px){.highlightHelp{align-items:flex-start}
+  .highlightTools{width:100%;justify-content:space-between}}

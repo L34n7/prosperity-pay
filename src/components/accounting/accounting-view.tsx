@@ -11,6 +11,7 @@ import { MoneyInput } from "./money-input";
 import { moneyInputFromCents, moneyInputToCents } from "@/lib/accounting/money-input";
 import { shiftMonthlyDate } from "@/lib/accounting/installments";
 import { summarizeBankAllocations } from "@/lib/accounting/balance-presentation";
+import { toggleHighlightedAccount } from "@/lib/accounting/row-highlight";
 import { CashFlowPanel } from "./cash-flow-panel";
 import { CategoryAnalysis, CategoryIcon } from "./category-analysis";
 import { CATEGORY_LABELS, CATEGORY_OPTIONS, suggestCategory } from "@/lib/accounting/categories";
@@ -122,6 +123,8 @@ export function AccountingView() {
   const [categoryFilter,setCategoryFilter]=useState<FinanceCategory | "">("");
   const [search, setSearch] = useState("");
   const [sheetTab, setSheetTab] = useState<"forecast" | "accounts" | "cards" | "balances" | "other" | "categories">("accounts");
+  // Seleção exclusivamente visual em memória: persiste em abas/edições, zera ao recarregar.
+  const [highlightedAccounts,setHighlightedAccounts]=useState<Set<string>>(()=>new Set());
   const [focusedPaymentEntryId,setFocusedPaymentEntryId]=useState<string|null>(null);
   const [quickEditing, setQuickEditing] = useState(false);
   const [quickSaving, setQuickSaving] = useState<string | null>(null);
@@ -670,6 +673,14 @@ export function AccountingView() {
           banco/cartão são aplicados às próximas parcelas pendentes; meses anteriores continuam inalterados.
           {quickBusy && <span><Loader2 size={15} className={styles.quickSpin}/> Salvando…</span>}
         </div>}
+        {sheetTab === "accounts" && <div className={styles.highlightHelp}>
+          <span><CheckCircle2 size={16}/> Clique em uma linha da planilha para destacá-la em azul.
+            Clique novamente para desmarcar. As marcações são temporárias e não alteram as contas.</span>
+          {highlightedAccounts.size>0&&<div className={styles.highlightTools}>
+            <strong>{highlightedAccounts.size} {highlightedAccounts.size===1?"registro marcado":"registros marcados"}</strong>
+            <button type="button" onClick={()=>setHighlightedAccounts(new Set())}>Limpar marcações</button>
+          </div>}
+        </div>}
         {sheetTab === "accounts" && <div className={styles.sheetMetrics}>
           <div><span>Contas na planilha</span><strong>{visibleRows.length}</strong></div>
           <div><span>Valor previsto</span><strong>{money(sheetTotal)}</strong></div>
@@ -694,7 +705,23 @@ export function AccountingView() {
         <div className={styles.sheetTableWrap}><table className={styles.table}><thead><tr>
           <th>Conta / descrição</th><th>Origem</th><th>Categoria</th><th>Parcela</th><th>Banco / Cartão</th><th>Caixa</th><th>Data</th><th>Situação</th><th>Valor</th><th>Ações</th>
         </tr></thead><tbody>
-          {visibleRows.map((entry) => <tr key={entry.id} className={quickEnabled ? styles.quickRow : undefined}>
+          {visibleRows.map((entry) => <tr key={entry.id}
+            className={[quickEnabled?styles.quickRow:"",highlightedAccounts.has(entry.id)?styles.highlightedAccountRow:""].filter(Boolean).join(" ")}
+            tabIndex={0}
+            aria-selected={highlightedAccounts.has(entry.id)}
+            title="Clique para marcar ou desmarcar esta conta apenas visualmente"
+            onClick={event=>{
+              const target=event.target as Element;
+              if(target.closest("button, input, select, textarea, a, label, [role='button'], [contenteditable='true']"))return;
+              setHighlightedAccounts(current=>toggleHighlightedAccount(current,entry.id));
+            }}
+            onKeyDown={event=>{
+              if(event.target!==event.currentTarget)return;
+              if(event.key==="Enter"||event.key===" "){
+                event.preventDefault();
+                setHighlightedAccounts(current=>toggleHighlightedAccount(current,entry.id));
+              }
+            }}>
             <td>{quickEnabled ? <QuickInputCell label={"Descrição de "+entry.title} value={entry.title}
               disabled={quickBusy} saving={quickSaving===entry.id}
               onCommit={value=>quickSave(entry,"title",value)}/> : <strong>{entry.title}</strong>}
