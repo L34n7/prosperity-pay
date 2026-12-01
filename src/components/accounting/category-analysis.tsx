@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import {
-  UtensilsCrossed, Fuel, CarFront, House, Laptop, Repeat2, Plane,
+  UtensilsCrossed, Sandwich, Fuel, CarFront, House, Laptop, Repeat2, Plane,
   HeartPulse, Gamepad2, Shirt, Sofa, ShoppingBag, Megaphone,
   Landmark, ReceiptText, BriefcaseBusiness, GraduationCap, ShieldCheck,
   LayoutGrid, Undo2, Search, CalendarDays, Layers3, Wallet, Package,
@@ -16,7 +16,7 @@ import { formatCents } from "@/lib/operational";
 import styles from "./category-analysis.module.css";
 
 const icons:Record<SummaryCategory,LucideIcon>={
-  alimentacao:UtensilsCrossed,transporte:Fuel,automovel:CarFront,moradia:House,
+  alimentacao:UtensilsCrossed,lanche:Sandwich,transporte:Fuel,automovel:CarFront,moradia:House,
   tecnologia:Laptop,assinaturas:Repeat2,hospedagem:Plane,saude:HeartPulse,
   lazer:Gamepad2,vestuario:Shirt,casa:Sofa,compras:ShoppingBag,
   marketing:Megaphone,impostos:Landmark,taxas:ReceiptText,

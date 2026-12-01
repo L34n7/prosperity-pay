@@ -16,16 +16,27 @@ function expense(id,category,box,month,amount){
  return {id,kind:"expense",category,box_id:box,competence_month:month+"-01",amount_cents:amount};
 }
 
-test("20 categorias distintas, incluindo Produto",()=>{
- assert.equal(CATEGORY_OPTIONS.length,20);
- assert.equal(new Set(CATEGORY_OPTIONS.map(x=>x.key)).size,20);
+test("21 categorias distintas, incluindo Produto e Lanche",()=>{
+ assert.equal(CATEGORY_OPTIONS.length,21);
+ assert.equal(new Set(CATEGORY_OPTIONS.map(x=>x.key)).size,21);
  assert.ok(isFinanceCategory("alimentacao"));
  assert.ok(isFinanceCategory("produto"));
+ assert.ok(isFinanceCategory("lanche"));
  assert.ok(!isFinanceCategory("not_category"));
  assert.equal(suggestCategory("JIM.COM* TATIANA FERR"),"outros");
  assert.equal(suggestCategory("MERCADOLIVRE*MERCADOLIVRE"),"compras");
- assert.equal(suggestCategory("IFD*KIFAK ESFIHAS ARTE"),"alimentacao");
- assert.equal(suggestCategory("BURGER KING App"),"alimentacao");
+ assert.equal(suggestCategory("IFD*KIFAK ESFIHAS ARTE"),"lanche");
+ assert.equal(suggestCategory("BURGER KING App"),"lanche");
+ assert.equal(suggestCategory("IFD 57231209 2 Açai"),"lanche");
+ assert.equal(suggestCategory("Açaí grande"),"lanche");
+ assert.equal(suggestCategory("Hambúrguer artesanal"),"lanche");
+ assert.equal(suggestCategory("Burguer King"),"lanche");
+ assert.equal(suggestCategory("Blessed Burg"),"lanche");
+ assert.equal(suggestCategory("Pizzaria Napolis"),"lanche");
+ assert.equal(suggestCategory("Sopastel"),"lanche");
+ assert.equal(suggestCategory("Sorveteria Contagem"),"lanche");
+ assert.equal(suggestCategory("Supermercado BH"),"alimentacao");
+ assert.equal(suggestCategory("Jose Pereira (Padaria)"),"alimentacao");
  assert.equal(suggestCategory("POSTO 264 PCC CONTAGEM"),"transporte");
  assert.equal(suggestCategory("VERCEL INC."),"tecnologia");
  assert.equal(suggestCategory("AIRBNB *HMMJQCF"),"hospedagem");
@@ -70,4 +81,18 @@ test("mês sem contas não herda lançamentos nem créditos",()=>{
  assert.equal(r.count,0);
  assert.equal(r.netCents,0);
  assert.equal(r.items.length,0);
+});
+
+test("separa gastos de lanche dos alimentos comprados para casa",()=>{
+ const local=[
+  expense("lanche-1","lanche","crm","2026-12",2500),
+  expense("mercado-1","alimentacao","crm","2026-12",12000),
+  expense("lanche-2","lanche","leandro","2026-12",3500),
+ ];
+ const all=summarizeCategories(local,[],"2026-12");
+ assert.equal(all.items.find(i=>i.category==="lanche").amountCents,6000);
+ assert.equal(all.items.find(i=>i.category==="alimentacao").amountCents,12000);
+ const crm=summarizeCategories(local,[],"2026-12","crm");
+ assert.equal(crm.items.find(i=>i.category==="lanche").amountCents,2500);
+ assert.equal(crm.items.find(i=>i.category==="alimentacao").amountCents,12000);
 });

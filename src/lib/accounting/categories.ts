@@ -1,6 +1,7 @@
 /** Categorização de despesas da contabilidade privada Prosperity Pay. */
 export const CATEGORY_OPTIONS=[
-  {key:"alimentacao",label:"Alimentação",description:"Restaurantes, lanches, mercados"},
+  {key:"alimentacao",label:"Alimentação",description:"Mercados, padarias e alimentos para casa"},
+  {key:"lanche",label:"Lanche",description:"iFood, açaí, hambúrguer, pizza, pastel e lanches"},
   {key:"transporte",label:"Transporte",description:"Combustível, estacionamento e corridas"},
   {key:"automovel",label:"Veículos",description:"Manutenção e acessórios automotivos"},
   {key:"moradia",label:"Moradia",description:"Aluguel, energia e contas da casa"},
@@ -35,7 +36,10 @@ export function isFinanceCategory(value:unknown):value is FinanceCategory{
 export function suggestCategory(title:string):FinanceCategory{
  const s=title.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase();
  const matches:(readonly [RegExp,FinanceCategory])[]=[
-  [/(IFD[*]|BURGER KING|BURGUINHO|BETINHO LANCHES|PIZZARIA|ESFIHAS|SORVETES|SOPASTEL|FAST FOOD|LANCHES|RESTAURANTE|PADARIA|SUPERMERCADO)/,"alimentacao"],
+  // Alimentação = itens para consumir em casa. Lanche = pedidos e comida pronta.
+  // A palavra IFD pode aparecer como "IFD*..." ou "IFD 1234 Açai".
+  [/(^|[^A-Z0-9])IFD([*\s-]|$)|IFOOD|ACAI|LANCH|HAMBURG|BURGU|BURG|PIZZ|ESFIHA|PASTEL|SORVET|FAST[\s-]*FOOD|RESTAURANTE|COPO DA FELICIDADE|MILK[\s-]*SHAKE|HOT[\s-]*DOG|SANDUICHE|CHURROS|DELIVERY/,"lanche"],
+  [/(PADARIA|SUPERMERCADO|HIPERMERCADO|HORTIFRUT|MERCEARIA|SACOLAO|ACOGUE|MERCADO ALIMENT|FEIRA LIVRE|ALIMENTOS)/,"alimentacao"],
   [/(POSTO [0-9]|POSTO DE COMBUST|ESTACIONAMENTO|UBER|99POP|99 TAXI|PEDAGIO|COMBUSTIVEL)/,"transporte"],
   [/(I9 CORES AUTOMOTIVAS|AUTOPECAS|OFICINA MECAN|PNEUS|VEICULAR)/,"automovel"],
   [/(ENERGIA ELETRICA|CEMIG|COPASA|AGUA E ESGOTO|ALUGUEL|CONDOMINIO)/,"moradia"],
