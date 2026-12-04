@@ -1,4 +1,5 @@
 import { OperationalStatsGrid } from "@/components/dashboard/operational-stats-grid";
+import { PaymentsView } from "@/components/payments-view";
 import { SalesCashFilters } from "@/components/sales-cash-filters";
 import type { SalesCashControlView as SalesCashControlViewModel } from "@/lib/sales/cash-control-view";
 import { formatCents } from "@/lib/operational";
@@ -89,6 +90,21 @@ export function SalesCashControlView({
         Saldo disponível e saldo em retenção mostram a posição atual. Os demais
         cards respeitam exatamente o período selecionado.
       </p>
+
+      {!view.paymentsMatchTotals && (
+        <p className="cash-payment-reconciliation-warning" role="status">
+          Atenção: o total das linhas ainda não coincide com o resumo financeiro.
+          Confira as movimentações e tente atualizar o período.
+        </p>
+      )}
+
+      <PaymentsView
+        orders={view.paymentList.orders}
+        payments={view.paymentList.payments}
+        outgoingCommissions={view.paymentList.outgoingCommissions}
+        outgoingPartnerTypes={view.paymentList.outgoingPartnerTypes}
+        cashReport
+      />
     </>
   );
 }

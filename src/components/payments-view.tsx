@@ -6,7 +6,7 @@ import { formatCents, formatDate } from "@/lib/operational";
 import type { PaymentStatus } from "@/lib/payments";
 import { mercadoPagoPaymentMetadata } from "@/lib/payments/mercado-pago-payment-metadata";
 
-type Order = {
+export type PaymentReportOrder = {
   id: string;
   product_id: string;
   offer_id: string;
@@ -25,16 +25,19 @@ type Order = {
     producer_amount_cents: number;
   } | null;
   producer_net_cents: number | null;
+  cash_revenue_cents?: number;
 };
+type Order = PaymentReportOrder;
 
-type OutgoingCommission = {
+export type PaymentReportCommission = {
   payment_id: string;
   commission_type: string;
   status: string;
   amount_cents: number;
 };
+type OutgoingCommission = PaymentReportCommission;
 
-type Payment = {
+export type PaymentReportPayment = {
   id: string;
   order_id: string;
   status: string;
@@ -52,6 +55,7 @@ type Payment = {
     created_at: string;
   }[];
 };
+type Payment = PaymentReportPayment;
 
 function methodOf(payment: Payment) {
   const method = mercadoPagoPaymentMetadata(payment.raw_provider_data).method;
@@ -126,6 +130,7 @@ function mercadoPagoOperationIdOf(payment: Payment) {
 
 function receivedOf(payment: Payment, order: Order | undefined) {
   if (!order) return null;
+  if (order.cash_revenue_cents != null) return order.cash_revenue_cents;
 
   if (order.producer_net_cents != null) {
     const ledgerNet = Number(order.producer_net_cents);
@@ -155,11 +160,13 @@ export function PaymentsView({
   payments,
   outgoingCommissions,
   outgoingPartnerTypes,
+  cashReport = false,
 }: {
   orders: Order[];
   payments: Payment[];
   outgoingCommissions: OutgoingCommission[];
   outgoingPartnerTypes: Record<string, string>;
+  cashReport?: boolean;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -170,7 +177,7 @@ export function PaymentsView({
   const [offer, setOffer] = useState("");
   const [method, setMethod] = useState("");
   const [model, setModel] = useState("");
-  const [sortKey, setSortKey] = useState("generated");
+  const [sortKey, setSortKey] = useState(cashReport ? "paid" : "generated");
   const [sortDirection, setSortDirection] = useState<1 | -1>(-1);
 
   const orderMap = new Map(orders.map((order) => [order.id, order]));
@@ -179,6 +186,14 @@ export function PaymentsView({
     string,
     { affiliate: number; accredited: number; coproducer: number }
   >();
+  const reversedPartnerOrders = new Set(
+    outgoingCommissions
+      .filter((commission) =>
+        ["reversed", "cancelled"].includes(commission.status) &&
+        ["affiliate", "accredited"].includes(commission.commission_type))
+      .map((commission) => paymentOrderMap.get(commission.payment_id))
+      .filter((orderId): orderId is string => Boolean(orderId)),
+  );
 
   for (const commission of outgoingCommissions) {
     if (commission.status === "cancelled" || commission.status === "reversed") continue;
@@ -213,7 +228,8 @@ export function PaymentsView({
       }),
     };
 
-    if (current.affiliate === 0 && current.accredited === 0) {
+    if (current.affiliate === 0 && current.accredited === 0
+      && !reversedPartnerOrders.has(order.id)) {
       const legacyAffiliate = Number(order.financial_snapshots?.affiliate_amount_cents ?? 0);
       if (outgoingPartnerTypes[order.id] === "accredited") {
         current.accredited = legacyAffiliate;
@@ -326,6 +342,23 @@ export function PaymentsView({
   return (
     <>
       <section className="panel operational-panel">
+        {cashReport && (
+          <div className="payment-cash-heading">
+            <div>
+              <p className="eyebrow">Composição da receita dos produtos</p>
+              <h2>Pagamentos do período</h2>
+              <p>Somente pagamentos aprovados no intervalo aplicado acima, com taxas e receita líquida do produtor.</p>
+            </div>
+            <div className="payment-cash-summary">
+              <span>{list.length} de {payments.length} pagamentos</span>
+              <strong>{formatCents(list.reduce(
+                (total, payment) => total + Number(receivedOf(payment, orderMap.get(payment.order_id)) ?? 0),
+                0,
+              ))}</strong>
+              <small>Receita dos pagamentos exibidos</small>
+            </div>
+          </div>
+        )}
         <label className="payment-search">
           <span>Buscar pagamentos</span>
           <input
@@ -338,7 +371,7 @@ export function PaymentsView({
         </label>
 
         <div className="filter-row payment-filters">
-          <label>
+          {!cashReport && <label>
             Período
             <select
               value={period}
@@ -356,9 +389,9 @@ export function PaymentsView({
               <option value="30">30 dias</option>
               <option value="90">90 dias</option>
             </select>
-          </label>
+          </label>}
 
-          <label>
+          {!cashReport && <label>
             Status
             <select value={status} onChange={(event) => setStatus(event.target.value)}>
               <option value="">Todos</option>
@@ -370,7 +403,7 @@ export function PaymentsView({
               <option value="refunded">Estornado</option>
               <option value="charged_back">Contestado</option>
             </select>
-          </label>
+          </label>}
 
           <label>
             Produto
@@ -518,6 +551,56 @@ export function PaymentsView({
           </div>
         ) : (
           <div className="premium-report-empty">Nenhum pagamento encontrado.</div>
+        )}
+
+        {list.length > 0 && (
+          <div className="payment-report-mobile-list" aria-label="Pagamentos em formato para celular">
+            {list.map((payment) => {
+              const order = orderMap.get(payment.order_id);
+              const customer = order?.customers;
+              const paymentMethod = methodOf(payment);
+              const amountReceived = receivedOf(payment, order);
+              return (
+                <button
+                  key={payment.id}
+                  type="button"
+                  className="payment-mobile-card"
+                  onClick={() => setSelected(payment.id)}
+                  aria-label={`Ver pagamento de ${customer?.name || customer?.email || "comprador"} no valor de ${formatCents(payment.gross_amount_cents)}`}
+                >
+                  <div className="payment-mobile-topline">
+                    <div className="payment-mobile-customer">
+                      <strong>{customer?.name || "Comprador"}</strong>
+                      <span>{customer?.email || "E-mail não informado"}</span>
+                    </div>
+                    <StatusBadge status={payment.status as PaymentStatus} />
+                  </div>
+                  <div className="payment-mobile-plan">
+                    <strong>{planOf(payment, order)}</strong>
+                    <span>{order?.products?.name ?? "Produto"}</span>
+                  </div>
+                  <div className="payment-mobile-money">
+                    <div>
+                      <span>Valor do pagamento</span>
+                      <strong>{formatCents(payment.gross_amount_cents)}</strong>
+                    </div>
+                    <div>
+                      <span>Recebido pelo produtor</span>
+                      <strong>{amountReceived == null ? "—" : formatCents(amountReceived)}</strong>
+                    </div>
+                  </div>
+                  <div className="payment-mobile-data">
+                    <div><span>Método</span><strong>{paymentMethod}</strong></div>
+                    <div><span>Taxa ML</span><strong>{payment.status === "approved" ? formatCents(payment.provider_fee_amount_cents ?? 0) : "—"}</strong></div>
+                    <div><span>Taxa PP</span><strong>{payment.status === "approved" && order?.financial_snapshots ? formatCents(order.financial_snapshots.prosperity_fee_amount_cents ?? 0) : "—"}</strong></div>
+                    <div><span>Gerado em</span><strong>{formatDateTime(generatedDateOf(payment, order))}</strong></div>
+                    <div><span>Pagamento em</span><strong>{formatDateTime(paymentDateOf(payment, order))}</strong></div>
+                  </div>
+                  <div className="payment-mobile-action">Ver detalhes do pagamento <span aria-hidden="true">→</span></div>
+                </button>
+              );
+            })}
+          </div>
         )}
       </section>
 

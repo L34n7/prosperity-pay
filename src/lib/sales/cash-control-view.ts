@@ -7,6 +7,7 @@ import {
   type SalesCashRangeFields,
 } from "@/lib/sales/cash-control-presets";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getCashPaymentList, type CashPaymentList } from "@/lib/sales/cash-payment-list";
 
 export type SalesCashControlTotals = {
   sales_count: number;
@@ -26,6 +27,8 @@ export type SalesCashControlTotals = {
 
 export type SalesCashControlView = {
   totals: SalesCashControlTotals;
+  paymentList: CashPaymentList;
+  paymentsMatchTotals: boolean;
   isPlatformAdmin: boolean;
   filters: SalesCashRangeFields & {
     preset: SalesCashPreset;
@@ -144,19 +147,39 @@ export async function getSalesCashControlView(input: {
   }
 
   const admin = createAdminClient();
-  const { data, error } = await admin.rpc(
-    "get_sales_cash_control_range_totals",
-    {
+  const [totalsResult, paymentList] = await Promise.all([
+    admin.rpc("get_sales_cash_control_range_totals", {
       target_user_id: user.id,
       target_start_at: startAt.toISOString(),
       target_end_at: endAt.toISOString(),
-    },
-  );
+    }),
+    getCashPaymentList({
+      userId: user.id,
+      isPlatformAdmin,
+      startAt: startAt.toISOString(),
+      endAt: endAt.toISOString(),
+    }),
+  ]);
 
-  if (error) throw error;
+  if (totalsResult.error) throw totalsResult.error;
+
+  const totals = totalsResult.data?.[0] ?? EMPTY_TOTALS;
+  const paymentsMatchTotals =
+    paymentList.payments.length === Number(totals.sales_count) &&
+    paymentList.revenueCents === Number(totals.product_revenue_cents);
+
+  if (!paymentsMatchTotals) {
+    console.warn("Controle de caixa: divergência entre pagamentos e totais financeiros.", {
+      range: [startAt.toISOString(), endAt.toISOString()],
+      count: [paymentList.payments.length, Number(totals.sales_count)],
+      revenueCents: [paymentList.revenueCents, Number(totals.product_revenue_cents)],
+    });
+  }
 
   return {
-    totals: data?.[0] ?? EMPTY_TOTALS,
+    totals,
+    paymentList,
+    paymentsMatchTotals,
     isPlatformAdmin,
     filters: {
       preset: validFields(submittedFields) ? preset : "current_month",
