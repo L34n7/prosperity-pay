@@ -58,11 +58,11 @@ export async function POST(request: Request) {
       .in("status", ["quoted", "awaiting_payment", "payment_approved", "scheduled", "applying"]);
     if (changesError) throw changesError;
 
-    const { error: sessionsError } = await (admin as any)
+    const { error: sessionsError } = await admin
       .from("subscription_checkout_sessions")
-      .update({ status: "cancelled", updated_at: now })
+      .update({ expires_at: now, consumed_at: now, updated_at: now })
       .eq("subscription_id", subscriptionId)
-      .in("status", ["awaiting_payment", "scheduled"]);
+      .is("consumed_at", null);
     if (sessionsError) throw sessionsError;
 
     return NextResponse.json({ ok: true, changed: true, subscription: cancelled });
