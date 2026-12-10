@@ -55,7 +55,7 @@ export async function POST(request: Request) {
       .from("subscription_changes")
       .update({ status: "cancelled", updated_at: now })
       .eq("subscription_id", subscriptionId)
-      .in("status", ["pending", "scheduled"]);
+      .in("status", ["quoted", "awaiting_payment", "payment_approved", "scheduled", "applying"]);
     if (changesError) throw changesError;
 
     const { error: sessionsError } = await admin
